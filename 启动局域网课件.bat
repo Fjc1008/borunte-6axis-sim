@@ -1,0 +1,5 @@
+@echo off
+chcp 65001 >nul
+cd /d "%~dp0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $node = Get-Command node.exe -ErrorAction SilentlyContinue; if ($node) { $nodePath = $node.Source } elseif (Test-Path 'C:\Program Files\nodejs\node.exe') { $nodePath = 'C:\Program Files\nodejs\node.exe' } else { $runtime = Get-ChildItem 'C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime*\dependencies\node\bin\node.exe' -ErrorAction SilentlyContinue | Select-Object -First 1; if ($runtime) { $nodePath = $runtime.FullName } }; if (-not $nodePath) { Write-Host '未检测到 Node.js 运行环境，请先安装 Node.js 后重试。'; exit 1 }; if (Test-Path -LiteralPath '.\局域网服务.cjs') { $script = Get-Item -LiteralPath '.\局域网服务.cjs' } else { $script = Get-ChildItem -LiteralPath '.' -Filter '*.cjs' -File | Select-Object -First 1 }; if (-not $script) { Write-Host '未在当前文件夹中找到服务脚本（局域网服务.cjs）。'; exit 1 }; & $nodePath $script.FullName"
+pause
