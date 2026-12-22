@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BRTIRXZ1005A · 六轴协作机器人交互式 3D 实训工作站</title><meta name="description" content="面向伯朗特 BRTIRXZ1005A 六轴协作机器人的零依赖 3D 交互式教学课件：支持关节与基坐标系直线点动、3D 虚拟夹爪、14 条 NBT 指令仿真、7 套逆解精校范例、轨迹预览与碰撞标红。"><meta name="theme-color" content="#0b0f14"><meta property="og:type" content="website"><meta property="og:title" content="BRTIRXZ1005A · 六轴协作机器人交互式 3D 实训工作站"><meta property="og:description" content="零依赖 3D 机械臂示教与 NBT 离线编程教学模拟器，支持在线自学与局域网课堂扫码同步。"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23cf3c20'/%3E%3Cpolygon points='32,12 49,22 49,42 32,52 15,42 15,22' fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='6.5' fill='%23ffffff'/%3E%3C/svg%3E"><style>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BRTIRXZ1005A · 六轴协作机器人交互式 3D 实训工作站</title><meta name="description" content="面向伯朗特 BRTIRXZ1005A 六轴协作机器人的零依赖 3D 交互式教学课件：支持关节与基坐标系直线点动、3D 虚拟夹爪、14 条 NBT 指令仿真、7 套逆解精校范例、轨迹预览与碰撞标红。"><meta name="theme-color" content="#0b0f14"><meta property="og:type" content="website"><meta property="og:title" content="BRTIRXZ1005A · 六轴协作机器人交互式 3D 实训工作站"><meta property="og:description" content="零依赖 3D 机械臂示教与 NBT 离线编程教学模拟器，支持在线自学与局域网课堂扫码同步。"><meta property="og:url" content="https://fjc1008.github.io/borunte-6axis-sim/"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23cf3c20'/%3E%3Cpolygon points='32,12 49,22 49,42 32,52 15,42 15,22' fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='6.5' fill='%23ffffff'/%3E%3C/svg%3E"><style>
 /* ==========================================================================
    BRTIRXZ1005A · 全屏宽幅暗黑工业座舱样式表（统一精简版）
    - 深碳黑 / 哑光石墨主题 + 一键切换高对比亮色投影主题
@@ -8186,7 +8186,7 @@ function connectSSE() {
         const snap = JSON.parse(e.data);
         if (snap.role) lanRole = snap.role;
         if (typeof snap.locked === 'boolean') controlLocked = snap.locked;
-        if (snap.online) updateOnlineBadge(snap.online);
+        if (snap.online) updateOnlineBadge(snap.online, true);
         if (Number.isInteger(snap.submissionCount)) updateSubmissionCount(snap.submissionCount);
         if (Number.isInteger(snap.sharedVersion)) {
           remoteVersion = Math.max(remoteVersion ?? 0, snap.sharedVersion);
@@ -8339,15 +8339,29 @@ document.querySelectorAll('[data-subtab]').forEach((btn) => {
 });
 setSubTab(activeSubTab);
 
-// 在线人数徽章更新
-function updateOnlineBadge(stats) {
+// 在线人数徽章更新（带单调序号防乱序回退，且页面卸载时主动释放 SSE 连接）
+let lastPresenceSeq = -1;
+function updateOnlineBadge(stats, resetSeq) {
   const wrap = $('onlineBadge'),
     txt = $('onlineCount');
   if (!wrap || !txt || !stats || !Number.isInteger(stats.total)) return;
+  if (resetSeq) lastPresenceSeq = -1;
+  if (Number.isInteger(stats.seq)) {
+    if (stats.seq < lastPresenceSeq) return;
+    lastPresenceSeq = stats.seq;
+  }
   wrap.hidden = false;
   txt.textContent = '在线 ' + stats.total + ' 人';
   wrap.title = '当前局域网在线：教师 ' + stats.teachers + ' · 学生 ' + stats.students;
 }
+window.addEventListener('pagehide', () => {
+  if (sseSource) {
+    try {
+      sseSource.close();
+    } catch (e) {}
+    sseSource = null;
+  }
+});
 
 // 范例导学卡渲染 & 载入（自动归位到范例安全起点 + 清理旧输出状态 + 可选一键预览）
 function renderSampleGuide(key) {

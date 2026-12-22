@@ -19,8 +19,8 @@ const parentRoot = path.dirname(root);
 const htmlCandidates = [
   path.join(root, 'index.html'),
   path.join(parentRoot, 'index.html'),
-  path.join(root, 'index.html'),
-  path.join(parentRoot, 'index.html'),
+  path.join(root, '打开课件（免安装）.html'),
+  path.join(parentRoot, '打开课件（免安装）.html'),
   path.join(root, '六轴结构与示教器.html'),
   path.join(parentRoot, '六轴结构与示教器.html')
 ];
@@ -53,7 +53,7 @@ try {
 let submissions = [];
 try {
   const readSub = JSON.parse(fs.readFileSync(submissionsFile, 'utf8'));
-  if (Array.isArray(readSub)) submissions = readSub;
+  if (Array.isArray(readSub)) submissions = readSub.slice(0, 500);
 } catch (e) {
   if (e.code !== 'ENOENT') {
     console.warn('读取学生提交记录失败，已忽略旧记录：', e.message);
@@ -190,21 +190,45 @@ function readJsonBody(req, res, maxBytes, handler) {
 
 // SSE 实时推送连接池（记录师生角色，实时统计并广播在线人数）
 const sseClients = new Map();
+let presenceSeq = 0;
+
+function isClientDead(client) {
+  return !client || client.destroyed || client.writableEnded || client.finished || (client.socket && client.socket.destroyed);
+}
+
+function pruneDeadClients() {
+  let dropped = false;
+  for (const client of [...sseClients.keys()]) {
+    if (isClientDead(client)) {
+      sseClients.delete(client);
+      dropped = true;
+    }
+  }
+  if (dropped) presenceSeq++;
+  return dropped;
+}
 
 function getOnlineStats() {
+  pruneDeadClients();
   let teachers = 0, students = 0;
   for (const meta of sseClients.values()) {
     if (meta.role === 'teacher') teachers++;
     else students++;
   }
-  return { total: sseClients.size, teachers, students };
+  return { seq: presenceSeq, total: sseClients.size, teachers, students };
 }
 
-function broadcast(eventName, payload) {
+function broadcast(eventName, payload, excludeClient) {
   if (!sseClients.size) return;
   const frame = 'event: ' + eventName + '\ndata: ' + JSON.stringify(payload) + '\n\n';
   let dropped = false;
   for (const client of [...sseClients.keys()]) {
+    if (client === excludeClient) continue;
+    if (isClientDead(client)) {
+      sseClients.delete(client);
+      dropped = true;
+      continue;
+    }
     try {
       client.write(frame);
     } catch (e) {
@@ -212,13 +236,21 @@ function broadcast(eventName, payload) {
       dropped = true;
     }
   }
-  if (dropped && eventName !== 'presence') broadcast('presence', getOnlineStats());
+  if (dropped) {
+    presenceSeq++;
+    if (eventName !== 'presence') broadcast('presence', getOnlineStats());
+  }
 }
 
 setInterval(() => {
   if (!sseClients.size) return;
   let dropped = false;
   for (const client of [...sseClients.keys()]) {
+    if (isClientDead(client)) {
+      sseClients.delete(client);
+      dropped = true;
+      continue;
+    }
     try {
       client.write(': ping\n\n');
     } catch (e) {
@@ -226,8 +258,11 @@ setInterval(() => {
       dropped = true;
     }
   }
-  if (dropped) broadcast('presence', getOnlineStats());
-}, 20000).unref();
+  if (dropped) {
+    presenceSeq++;
+    broadcast('presence', getOnlineStats());
+  }
+}, 10000).unref();
 
 const server = http.createServer((req, res) => {
   let url;
@@ -278,6 +313,11 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/events') {
     const role = getRole(url.searchParams.get('token') || req.headers['x-class-token']);
     if (!role) return send(res, 403, { error: '二维码已失效，请重新扫描' });
+    if (req.socket) {
+      req.socket.setTimeout(0);
+      req.socket.setNoDelay(true);
+      req.socket.setKeepAlive(true, 10000);
+    }
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
@@ -285,23 +325,37 @@ const server = http.createServer((req, res) => {
       'X-Accel-Buffering': 'no',
       'X-Content-Type-Options': 'nosniff'
     });
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
     sseClients.set(res, { role });
+    presenceSeq++;
     const online = getOnlineStats();
-    res.write('event: snapshot\ndata: ' + JSON.stringify({
-      role,
-      locked: controlLocked,
-      live,
-      signals,
-      sharedVersion: state.version,
-      online,
-      submissionCount: submissions.length
-    }) + '\n\n');
-    broadcast('presence', online);
-    req.on('close', () => {
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
       if (sseClients.delete(res)) {
+        presenceSeq++;
         broadcast('presence', getOnlineStats());
       }
-    });
+    };
+    // Node.js 16+ 中 req 'close' 会在 GET 请求体读完时立即触发，必须监听 res 'close'/'error' 来判断 SSE 断连
+    res.once('close', cleanup);
+    res.once('error', cleanup);
+    try {
+      res.write('event: snapshot\ndata: ' + JSON.stringify({
+        role,
+        locked: controlLocked,
+        live,
+        signals,
+        sharedVersion: state.version,
+        online,
+        submissionCount: submissions.length
+      }) + '\n\n');
+    } catch (e) {
+      cleanup();
+      return;
+    }
+    broadcast('presence', online, res);
     return;
   }
 
@@ -484,7 +538,7 @@ const server = http.createServer((req, res) => {
         pointCount,
         submittedAt: [now.getFullYear(),now.getMonth()+1,now.getDate()].join('-')+' '+hh + ':' + mm + ':' + ss
       };
-      const nextList = [entry, ...submissions];
+      const nextList = [entry, ...submissions].slice(0, 500);
       try {
         writeJsonAtomic(submissionsFile, nextList);
         submissions = nextList;

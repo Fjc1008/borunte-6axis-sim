@@ -1,5 +1,68 @@
 @echo off
-chcp 65001 >nul
-cd /d "%~dp0"
-powershell.exe -NoProfile -Command "$OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $node = Get-Command node.exe -ErrorAction SilentlyContinue; if ($node) { $nodePath = $node.Source } elseif (Test-Path 'C:\Program Files\nodejs\node.exe') { $nodePath = 'C:\Program Files\nodejs\node.exe' } else { $runtime = Get-ChildItem 'C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime*\dependencies\node\bin\node.exe' -ErrorAction SilentlyContinue | Select-Object -First 1; if ($runtime) { $nodePath = $runtime.FullName } }; if (-not $nodePath) { Write-Host 'æœªæ£€æµ‹åˆ° Node.js ç¯å¢ƒï¼Œå·²è‡ªåŠ¨ä¸ºæ‚¨åœ¨æµè§ˆå™¨ä¸­æ‰“å¼€ã€å•æœºå…å®‰è£…ç‰ˆ 3D è¯¾ä»¶ã€‘...'; Write-Host 'ï¼ˆå…¨éƒ¨ 3D æœºæ¢°è‡‚ã€ç›´çº¿ç‚¹åŠ¨ã€7 å¥—èŒƒä¾‹å’Œ 4 ä¸ªæ‹“å±•å·¥ä½ã€è½¨è¿¹é¢„è§ˆã€ç¢°æ’æ ‡çº¢ä¸è‡ªæµ‹å‡å¯ç›´æ¥ä½¿ç”¨ï¼›å®‰è£… Node.js åå¯è§£é”å±€åŸŸç½‘æ‰«ç æ§å±ä¸ä½œä¸šæ”¶é›†åŠŸèƒ½ï¼‰'; $html = @('.\index.html', '.\å…­è½´ç»“æ„ä¸ç¤ºæ•™å™¨.html', '.\index.html') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1; if ($html) { Start-Process -FilePath (Resolve-Path -LiteralPath $html).Path; exit 0 } else { Write-Host 'æœªæ‰¾åˆ°è¯¾ä»¶ HTML æ–‡ä»¶ã€‚'; exit 1 } }; $script = @('.\æœåŠ¡æ”¯æŒ\å±€åŸŸç½‘æœåŠ¡.cjs', '.\å±€åŸŸç½‘æœåŠ¡.cjs') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1; if (-not $script) { $found = Get-ChildItem -LiteralPath '.' -Filter '*.cjs' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1; if ($found) { $script = $found.FullName } }; if (-not $script) { Write-Host 'æœªæ‰¾åˆ°å±€åŸŸç½‘æœåŠ¡è„šæœ¬ï¼ˆæœåŠ¡æ”¯æŒ\å±€åŸŸç½‘æœåŠ¡.cjsï¼‰ã€‚'; exit 1 }; & $nodePath (Resolve-Path -LiteralPath $script).Path"
+setlocal
+chcp 936 >nul 2>nul
+title BRTIRXZ1005A ÁùÖáĞ­×÷»úÆ÷ÈËÊµÑµ¹¤×÷Õ¾ - ¾ÖÓòÍø¿ÎÌÃ·şÎñ
+pushd "%~dp0" >nul 2>nul
+
+set "NODE_EXE="
+if exist "%~dp0·şÎñÖ§³Ö\node.exe" set "NODE_EXE=%~dp0·şÎñÖ§³Ö\node.exe"
+if not defined NODE_EXE if exist "%~dp0node.exe" set "NODE_EXE=%~dp0node.exe"
+if not defined NODE_EXE for /f "delims=" %%I in ('where node.exe 2^>nul') do if not defined NODE_EXE set "NODE_EXE=%%~I"
+if not defined NODE_EXE if exist "%ProgramFiles%\nodejs\node.exe" set "NODE_EXE=%ProgramFiles%\nodejs\node.exe"
+if not defined NODE_EXE if exist "%ProgramFiles(x86)%\nodejs\node.exe" set "NODE_EXE=%ProgramFiles(x86)%\nodejs\node.exe"
+if not defined NODE_EXE if exist "C:\Program Files\nodejs\node.exe" set "NODE_EXE=C:\Program Files\nodejs\node.exe"
+if not defined NODE_EXE if exist "C:\Program Files (x86)\nodejs\node.exe" set "NODE_EXE=C:\Program Files (x86)\nodejs\node.exe"
+if not defined NODE_EXE if exist "%LOCALAPPDATA%\Programs\nodejs\node.exe" set "NODE_EXE=%LOCALAPPDATA%\Programs\nodejs\node.exe"
+if not defined NODE_EXE if exist "C:\nodejs\node.exe" set "NODE_EXE=C:\nodejs\node.exe"
+if not defined NODE_EXE if exist "D:\nodejs\node.exe" set "NODE_EXE=D:\nodejs\node.exe"
+if not defined NODE_EXE if defined NVM_SYMLINK if exist "%NVM_SYMLINK%\node.exe" set "NODE_EXE=%NVM_SYMLINK%\node.exe"
+if not defined NODE_EXE if exist "%USERPROFILE%\scoop\shims\node.exe" set "NODE_EXE=%USERPROFILE%\scoop\shims\node.exe"
+if not defined NODE_EXE if exist "%LOCALAPPDATA%\Volta\bin\node.exe" set "NODE_EXE=%LOCALAPPDATA%\Volta\bin\node.exe"
+if not defined NODE_EXE for /d %%D in ("C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime*") do if not defined NODE_EXE if exist "%%~D\dependencies\node\bin\node.exe" set "NODE_EXE=%%~D\dependencies\node\bin\node.exe"
+
+if not defined NODE_EXE goto :NO_NODE
+
+set "SERVER_JS="
+if exist "·şÎñÖ§³Ö\¾ÖÓòÍø·şÎñ.cjs" set "SERVER_JS=·şÎñÖ§³Ö\¾ÖÓòÍø·şÎñ.cjs"
+if not defined SERVER_JS if exist "¾ÖÓòÍø·şÎñ.cjs" set "SERVER_JS=¾ÖÓòÍø·şÎñ.cjs"
+if not defined SERVER_JS for /r %%F in (*.cjs) do if not defined SERVER_JS set "SERVER_JS=%%~fF"
+if not defined SERVER_JS goto :NO_SCRIPT
+
+echo ÔËĞĞ»·¾³£º%NODE_EXE%
+echo ÕıÔÚÆô¶¯¾ÖÓòÍø¿ÎÌÃ·şÎñ£¬ÇëÎğ¹Ø±Õ´Ë´°¿Ú...
+"%NODE_EXE%" "%SERVER_JS%"
+if errorlevel 1 goto :RUN_ERR
+goto :DONE
+
+:NO_NODE
+echo ====================================================================
+echo Î´¼ì²âµ½ Node.js »·¾³£¬ÒÑ×Ô¶¯ÎªÄú´ò¿ª¡¾µ¥»úÃâ°²×°°æ 3D ¿Î¼ş¡¿...
+echo ÌáÊ¾£ºÈ«²¿ 3D »úĞµ±Û¡¢Ö±Ïßµã¶¯¡¢7 Ì×·¶Àı¡¢4 ¸öÍØÕ¹¹¤Î»Óë×Ô²â¾ù¿ÉÖ±½ÓÊ¹ÓÃ£»
+echo       ½«±ãĞ¯°æ node.exe ·ÅÈë¡¸·şÎñÖ§³Ö¡¹ÎÄ¼ş¼Ğ£¬»ò°²×° Node.js ºóÖØĞÂÔËĞĞ£¬
+echo       ¼´¿É¿ªÆô¾ÖÓòÍøÉ¨Âë¿ØÆÁÓë×÷ÒµÊÕ¼¯¡£
+echo ====================================================================
+set "HTML_FILE="
+if exist "index.html" set "HTML_FILE=index.html"
+if not defined HTML_FILE if exist "´ò¿ª¿Î¼ş£¨Ãâ°²×°£©.html" set "HTML_FILE=´ò¿ª¿Î¼ş£¨Ãâ°²×°£©.html"
+if not defined HTML_FILE if exist "01_´ò¿ª3D¿Î¼ş£¨Ãâ°²×°£©.html" set "HTML_FILE=01_´ò¿ª3D¿Î¼ş£¨Ãâ°²×°£©.html"
+if not defined HTML_FILE if exist "ÁùÖá½á¹¹ÓëÊ¾½ÌÆ÷.html" set "HTML_FILE=ÁùÖá½á¹¹ÓëÊ¾½ÌÆ÷.html"
+if not defined HTML_FILE for %%F in (*.html) do if not defined HTML_FILE set "HTML_FILE=%%~nxF"
+if not defined HTML_FILE goto :NO_HTML
+start "" "%HTML_FILE%"
+goto :DONE
+
+:NO_SCRIPT
+echo Î´ÕÒµ½¾ÖÓòÍø·şÎñ½Å±¾£¨·şÎñÖ§³Ö\¾ÖÓòÍø·şÎñ.cjs£©£¬ÇëÈ·ÈÏÒÑÍêÕû½âÑ¹Õû¸öÎÄ¼ş¼Ğ¡£
+goto :DONE
+
+:NO_HTML
+echo Î´ÕÒµ½¿Î¼ş HTML ÎÄ¼ş£¬ÇëÈ·ÈÏÒÑÍêÕû½âÑ¹Õû¸öÎÄ¼ş¼Ğ¡£
+goto :DONE
+
+:RUN_ERR
+echo.
+echo ·şÎñÒÑÍ£Ö¹»òÆô¶¯Ê§°Ü£¬Çë²é¿´ÉÏ·½ÌáÊ¾ĞÅÏ¢¡£
+
+:DONE
+popd >nul 2>nul
 pause
