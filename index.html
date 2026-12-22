@@ -7843,7 +7843,7 @@ if (isLanMode) {
     .then((info) => {
       lanRole = info.role || 'teacher';
       controlLocked = Boolean(info.locked);
-      if (info.online) updateOnlineBadge(info.online);
+      // 在线人数只由 SSE 的 snapshot/presence 推送维护；/api/info 的 online 可能是 SSE 注册前的旧快照，不能覆盖实时值。
       if (Number.isInteger(info.submissionCount)) updateSubmissionCount(info.submissionCount);
       initSubmissionsUI();
       shareToken = info.shareToken || lanToken;
